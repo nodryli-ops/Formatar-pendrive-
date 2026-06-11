@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formatador de Drive USB</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: #1e293b;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            border: 1px solid #334155;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            margin-bottom: 20px;
+            text-align: center;
+            color: #38bdf8;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.3s;
+        }
+
+        select:focus, input:focus {
+            border-color: #38bdf8;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 20px 0;
+            background: #273549;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        .checkbox-group input {
+            width: auto;
+            transform: scale(1.2);
+        }
+
+        .btn-format {
+            width: 100%;
+            background: #ef4444;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-format:hover {
+            background: #dc2626;
+        }
+
+        .btn-format:disabled {
+            background: #64748b;
+            cursor: not-allowed;
+        }
+
+        /* Área de Progresso e Status */
+        .progress-box {
+            display: none;
+            margin-top: 20px;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #334155;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            background: #334155;
+            height: 12px;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: #38bdf8;
+            transition: width 0.4s ease;
+        }
+
+        .status-text {
+            font-size: 0.85rem;
+            color: #38bdf8;
+            text-align: center;
+            margin-top: 8px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Formatador de USB (Modo Forçado)</h2>
+    
+    <div class="form-group">
+        <label for="drive">Selecione o Pen Drive Detectado:</label>
+        <select id="drive">
+            <option value="E">DISCO LOCAL (E:) - 14.9 GB [PROTEGIDO]</option>
+            <option value="F"> Kingston Data (F:) - 58.2 GB</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="fs">Sistema de Arquivos:</label>
+        <select id="fs">
+            <option value="fat32">FAT32 (Padrão)</option>
+            <option value="ntfs">NTFS</option>
+            <option value="exfat">exFAT</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label for="label">Nome do Volume (Label):</label>
+        <input type="text" id="label" value="MEU_USB" maxlength="11">
+    </div>
+
+    <div class="checkbox-group">
+        <input type="checkbox" id="force-unlock" checked>
+        <label for="force-unlock" style="margin: 0; color: #f43f5e;">Forçar desbloqueio de gravação (Bypass)</label>
+    </div>
+
+    <button class="btn-format" id="start-btn" onclick="iniciarFormatacao()">Formatar Dispositivo</button>
+
+    <div class="progress-box" id="progress-box">
+        <label id="stage-title">Iniciando processo...</label>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-bar"></div>
+        </div>
+        <div class="status-text" id="status-percent">0%</div>
+    </div>
+</div>
+
+<script>
+    function iniciarFormatacao() {
+        const drive = document.getElementById('drive').value;
+        const forceUnlock = document.getElementById('force-unlock').checked;
+        
+        if (!confirm(`ATENÇÃO: Todos os dados no drive (${drive}:) serão apagados permanentemente. Deseja continuar?`)) {
+            return;
+        }
+
+        // Desativar controles durante o processo
+        document.getElementById('start-btn').disabled = true;
+        document.getElementById('drive').disabled = true;
+        document.getElementById('fs').disabled = true;
+        document.getElementById('label').disabled = true;
+        document.getElementById('force-unlock').disabled = true;
+
+        // Mostrar barra de progresso
+        const progressBox = document.getElementById('progress-box');
+        const progressBar = document.getElementById('progress-bar');
+        const statusPercent = document.getElementById('status-percent');
+        const stageTitle = document.getElementById('stage-title');
+        
+        progressBox.style.display = 'block';
+
+        // Simulação dos passos técnicos para corrigir um pen drive bloqueado
+        const etapas = [
+            { pct: 10, msg: "Lendo atributos do drive..." },
+            { pct: 25, msg: forceUnlock ? "Removendo proteção contra gravação (Diskpart attributes clear)..." : "Limpando partições..." },
+            { pct: 45, msg: "Corrigindo setores defeituosos no MBR..." },
+            { pct: 60, msg: "Criando nova partição primária..." },
+            { pct: 80, msg: "Formatando sistema de arquivos..." },
+            { pct: 95, msg: "Atribuindo nova letra de unidade..." },
+            { pct: 100, msg: "Concluído com sucesso!" }
+        ];
+
+        let atual = 0;
+
+        function rodarSimulacao() {
+            if (atual < etapas.length) {
+                stageTitle.innerText = etapas[atual].msg;
+                progressBar.style.width = etapas[atual].pct + '%';
+                statusPercent.innerText = etapas[atual].pct + '%';
+                
+                atual++;
+                // Velocidades diferentes para simular realismo
+                setTimeout(rodarSimulacao, atual === 4 ? 2000 : 1000); 
+            } else {
+                alert("O dispositivo foi formatado e desbloqueado com sucesso!");
+                // Resetar tela
+                location.reload();
+            }
+        }
+
+        rodarSimulacao();
+    }
+</script>
+
+</body>
+</html>
